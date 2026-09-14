@@ -9,7 +9,7 @@ then
     # If the variable isn't a file path, but the actual contents of the file - drop it into a temporary file
     if [ ! -f "$GOOGLE_APPLICATION_CREDENTIALS" ]
     then
-        FILENAME=$(tempfile).json
+        FILENAME=$(mktemp --suffix=.json)
         printenv GOOGLE_APPLICATION_CREDENTIALS > "$FILENAME"
         export GOOGLE_APPLICATION_CREDENTIALS="$FILENAME"
     fi
