@@ -13,7 +13,17 @@ then
         printenv GOOGLE_APPLICATION_CREDENTIALS > "$FILENAME"
         export GOOGLE_APPLICATION_CREDENTIALS="$FILENAME"
     fi
-    gcloud auth activate-service-account --key-file="$GOOGLE_APPLICATION_CREDENTIALS"
+    # GitLab passes its ID token as a variable, but gcloud reads it from a file
+    if [ ! -z "$GITLAB_OIDC_TOKEN" ]
+    then
+        (umask 077; printf '%s' "$GITLAB_OIDC_TOKEN" > /tmp/gitlab-oidc-token)
+    fi
+
+    # Accepts a service account key or a Workload Identity Federation config (keyless).
+    # The login may not contact Google, so ask for a token to prove it works.
+    gcloud auth login --quiet --cred-file="$GOOGLE_APPLICATION_CREDENTIALS" \
+        && gcloud auth print-access-token > /dev/null \
+        || { echo "GCP login failed" >&2; exit 1; }
     
     if [ ! -z "$CLOUDSDK_CONTAINER_CLUSTER" ]
     then
